@@ -120,15 +120,15 @@ Archivos: `assets/js/cotizador.js` y el bloque "Modo cotizador" al final de `ass
 
 ### Filtro por tipo (Cargo, Jeans, Térmico…)
 
-Debajo del filtro Todos/Hombre/Mujer, cada página muestra los tipos de producto como en texora.cl (por ejemplo
+Debajo del filtro Todos/Hombre/Mujer, cada página muestra los tipos de producto (por ejemplo
 Pantalones: Cargo, Jeans, Ejecutivo, Outwork, Térmico…). Salen de las subcategorías que la sincronización lee de
-Texora, así que se mantienen solas. Qué tipos aparecen en cada página y en qué orden se define en la lista `TIPOS`
-al inicio de `pagina()` en `assets/js/texora.js`; un tipo sin modelos no se muestra.
+la sincronización, así que se mantienen solas. Qué tipos aparecen en cada página y en qué orden se define en la lista `TIPOS`
+al inicio de `pagina()` en `assets/js/modelos.js`; un tipo sin modelos no se muestra.
 
 ## Buscador de productos
 
 En la cabecera de todas las páginas hay un buscador (escritorio y celular) con las **mismas reglas que el buscador de laropa.cl**.
-Busca en los modelos publicados (`data/texora.js`) y en los nombres de las categorías; no muestra precios.
+Busca en los modelos publicados (`data/catalogo.js`) y en los nombres de las categorías; no muestra precios.
 
 - Sin mayúsculas ni tildes, ignora palabras como "de", "la", "para", "con", y pasa los plurales al singular ("pantalones" = "pantalón").
 - Todas las palabras deben calzar con el inicio de una palabra del nombre, de la categoría o del código ("pant carg" encuentra "Pantalón Cargo").
