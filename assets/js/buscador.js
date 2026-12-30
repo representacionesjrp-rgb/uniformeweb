@@ -7,7 +7,7 @@
    - Todas las palabras deben calzar (Y); cada palabra calza con el inicio de una
      palabra del nombre, de la categoría o del código ("pant carg" encuentra
      "Pantalón Cargo").
-   - Sinónimos: piqué / pike / camisero = cuello camisero (en Texora: "Polera Polo");
+   - Sinónimos: piqué / pike / camisero = cuello camisero de las poleras (tipo "Cuello camisero" del catálogo);
      camiseta / remera = polera; "cuello redondo" o "t-shirt" = polera sin cuello.
    - Código de producto (por ejemplo 01014): con Enter va directo a la ficha.
      El código exacto aparece primero.
@@ -15,18 +15,17 @@
      agotados, hombre/unisex primero (mujer primero si se escribe mujer, dama, femenino…),
      y después los que calzan en el nombre.
    - Página de resultados (buscar.html): igual que el resto del sitio, del producto más
-     económico al más costoso (el orden de data/texora.js); el código exacto va primero.
+     económico al más costoso (el orden de data/catalogo.js); el código exacto va primero.
    - Sugerencias mientras se escribe (desde 2 letras, máximo 7) y "Ver todos los
      resultados". En la página de resultados, si hay varias palabras, se ofrece
      "Ver productos con cualquiera de las palabras".
-   No muestra precios. Los productos salen de data/texora.js (catálogo de la web).
+   No muestra precios. Los productos salen de data/catalogo.js (catálogo de la web).
    ========================================================================= */
 (function () {
   "use strict";
   var UW = window.UW || {};
   var yo = document.currentScript && document.currentScript.src;
   var BASE = yo ? yo.replace(/assets\/js\/buscador\.js.*$/, "") : "";
-  var IMG = "https://texora.cl/";
   var MAX_SUGERENCIAS = 7;
 
   /* --- Reglas de búsqueda (iguales a laropa.cl) -------------------------- */
@@ -45,7 +44,7 @@
   // Sinónimos: la palabra escrita también calza con estas.
   var SIN = {
     camiseta: ["polera"], remera: ["polera"],
-    pique: ["pique", "polo"], pike: ["pique", "polo"], camisero: ["polo", "pique"], camisera: ["polo", "pique"]
+    pique: ["pique", "camisero"], pike: ["pique", "camisero"], camisero: ["pique"], camisera: ["camisero", "pique"]
   };
   // Cuello: como laropa.cl, "piqué/camisero" y "cuello redondo/t-shirt" separan las poleras.
   var PALABRAS_CUELLO = {};
@@ -56,7 +55,6 @@
     if (/ (redond[oa]s?|t-?shirts?) /.test(s)) return "redondo";
     return "";
   }
-  function esCamisero(p) { return /\b(polo|pique)\b/.test(p._t.join(" ")); }
   // Género: se usa como filtro (los productos unisex sirven para ambos).
   var MUJER = /^(mujer|mujere|femenin[oa]?|dama|senora|nina)$/, HOMBRE = /^(hombre|varon|varone|masculin[oa]?|caballero|nino)$/;
   // Código: solo números (4 a 8 dígitos) o letras y números, como en laropa.cl.
@@ -86,7 +84,7 @@
         w.split("-").forEach(function (x) { if (x.length > 1) t.push(stem(x)); });
       });
       p._t = t;
-      p._c = palabras(cat + " " + categoriaPadre(p.pagina));
+      p._c = palabras(cat + " " + categoriaPadre(p.pagina) + " " + (p.sub || []).join(" ") + " " + (p.marca || ""));
       p._sku = compacto(p.sku);
       p._cat = cat;
       p._i = i;
@@ -95,12 +93,12 @@
   }
   function cargar() {
     if (catalogo) return Promise.resolve(catalogo);
-    if (window.TEXORA && window.TEXORA.productos) return Promise.resolve(catalogo = preparar(window.TEXORA.productos));
+    if (window.CATALOGO && window.CATALOGO.productos) return Promise.resolve(catalogo = preparar(window.CATALOGO.productos));
     if (cargando) return cargando;
     cargando = new Promise(function (ok, mal) {
       var s = document.createElement("script");
-      s.src = BASE + "data/texora.js";
-      s.onload = function () { window.TEXORA ? ok(catalogo = preparar(window.TEXORA.productos)) : mal(); };
+      s.src = BASE + "data/catalogo.js";
+      s.onload = function () { window.CATALOGO ? ok(catalogo = preparar(window.CATALOGO.productos)) : mal(); };
       s.onerror = function () { cargando = null; mal(); };
       document.head.appendChild(s);
     });
@@ -140,7 +138,7 @@
       p._n = p._p = 0;
       if (p === exacto) return true;
       if (genero && p.genero && p.genero !== genero && p.genero !== "Unisex") return false;
-      if (tag && (p.pagina !== "poleras" || esCamisero(p) !== (tag === "camisero"))) return false;
+      if (tag && (p.pagina !== "poleras" || (p.sub || []).indexOf(tag === "camisero" ? "Cuello camisero" : "Cuello redondo") < 0)) return false;
       if (!ws.length) return !!(tag || genero);
       var n = 0, puntos = 0, nombre = 0;
       ws.forEach(function (w) { var c = calza(p, w); if (c) { n++; puntos += c; } if (c === 2) nombre++; });
@@ -151,7 +149,7 @@
     var quiereMujer = genero === "Mujer";
     function rangoGenero(p) { return p.genero === "Unisex" || !p.genero ? 1 : (p.genero === "Mujer") === quiereMujer ? 0 : 2; }
     res.sort(function (a, b) {
-      // Resultados completos: de menor a mayor precio (data/texora.js ya viene en ese orden).
+      // Resultados completos: de menor a mayor precio (data/catalogo.js ya viene en ese orden).
       if (porPrecio) return (b === exacto) - (a === exacto) || a._i - b._i;
       return (b === exacto) - (a === exacto) ||
         (a.disp === "A") - (b.disp === "A") ||
@@ -179,14 +177,13 @@
     });
   }
   function foto(p, tam) {
-    var id = (p.img || [])[0];
-    return id ? IMG + id + "-" + (tam || "home_default") + "/" + p.slug + ".jpg" : "";
+    return UW.fotoCat((p.f || []).filter(Boolean)[0], tam || 140);
   }
   function urlProducto(p) { return BASE + p.pagina + ".html#p-" + p.id; }
   function urlResultados(raw, cualquiera) {
     return BASE + "buscar.html?q=" + encodeURIComponent(raw.trim()) + (cualquiera ? "&o=1" : "");
   }
-  var ESTADO = { D: ["disp", "Disponible"], U: ["ultimas", "Últimas unidades"], A: ["agotado", "Agotado"] };
+  var ESTADO = { D: ["disp", "Disponible"], U: ["ultimas", "Últimas unidades"], A: ["agotado", "Agotado"], C: ["consultar", "Consultar stock"] };
   function estado(p) {
     var d = String(p.disp || "D");
     if (d.charAt(0) === "P") return ["proximo", "Llega pronto"];
@@ -316,22 +313,32 @@
         return '<a class="btn btn-acento" href="' + BASE + c.id + '.html">Ver categoría ' + esc(c.nombre) + "</a>";
       }).join("") + "</div>" : "";
       if (n) {
-        html += '<div class="tx-grid bq-grid">' + r.productos.map(function (p) {
+        html += '<div class="tx-grid bq-grid"></div><p class="tx-mas-modelos"><button type="button" class="btn btn-acento">Ver más modelos</button></p>';
+      } else {
+        html += '<div class="bq-vacio"><p>No encontramos modelos con “' + esc(raw) + '”. Prueba con otra palabra o pregúntanos: tenemos más productos que los publicados.</p>' +
+          '<a class="btn btn-wa js-wa" href="https://wa.me/' + esc(UW.whatsapp || "") + "?text=" + encodeURIComponent("Hola Uniformeweb, busco: " + raw) + '" target="_blank" rel="noopener">Preguntar por WhatsApp</a></div>';
+      }
+      cont.innerHTML = html;
+      // Los resultados se agregan de a 48: hay búsquedas con cientos de modelos.
+      var grilla = cont.querySelector(".bq-grid"), mas = cont.querySelector(".tx-mas-modelos");
+      function mostrar() {
+        var ya = grilla.children.length;
+        grilla.insertAdjacentHTML("beforeend", r.productos.slice(ya, ya + 48).map(function (p) {
           var e = estado(p);
           return '<article class="tx-card" data-id="' + esc(p.id) + '"><a class="tx-card-img" href="' + urlProducto(p) + '" aria-label="Ver ficha de ' + esc(p.nombre) + '">' +
-              '<img src="' + foto(p, "large_default") + '" alt="' + esc(p.nombre) + '" loading="lazy">' +
+              '<img src="' + foto(p, 600) + '" alt="' + esc(p.nombre) + '" loading="lazy">' +
               '<span class="tx-estado tx-' + e[0] + '">' + esc(e[1]) + "</span>" +
               (p.genero ? '<span class="tx-genero">' + esc(p.genero) + "</span>" : "") + "</a>" +
             '<div class="tx-card-txt"><h3><a href="' + urlProducto(p) + '">' + esc(p.nombre) + "</a></h3>" +
               '<p class="tx-cod">Cód. ' + esc(p.sku) + " · " + esc(p._cat) + "</p>" +
               '<a class="tx-ver-mas" href="' + urlProducto(p) + '">Ver colores y tallas <span aria-hidden="true">→</span></a></div>' +
             "</article>";
-        }).join("") + "</div>";
-      } else {
-        html += '<div class="bq-vacio"><p>No encontramos modelos con “' + esc(raw) + '”. Prueba con otra palabra o pregúntanos: tenemos más productos que los publicados.</p>' +
-          '<a class="btn btn-wa js-wa" href="https://wa.me/' + esc(UW.whatsapp || "") + "?text=" + encodeURIComponent("Hola Uniformeweb, busco: " + raw) + '" target="_blank" rel="noopener">Preguntar por WhatsApp</a></div>';
+        }).join(""));
+        var faltan = n - grilla.children.length;
+        mas.hidden = faltan <= 0;
+        mas.querySelector("button").textContent = "Ver más modelos (quedan " + faltan + ")";
       }
-      cont.innerHTML = html;
+      if (grilla) { mostrar(); mas.addEventListener("click", function (e) { if (e.target.closest("button")) mostrar(); }); }
     }, function () {
       sub.textContent = "No se pudo cargar el catálogo. Intenta de nuevo en unos segundos.";
     });

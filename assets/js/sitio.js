@@ -10,11 +10,18 @@
   /* --- Rutas de imágenes ------------------------------------------------ */
   // ancho: tamaño máximo deseado (solo aplica a imágenes servidas por Wix).
   function img(id, ancho) {
+    if (/^https:/.test(id)) return id;
     if (UW.imagenesLocales) return "img/" + id.replace("~", "-");
     if (!ancho) return WIX + id;
     return WIX + id + "/v1/fit/w_" + ancho + ",h_" + ancho + ",q_85/" + id.replace("~", "-");
   }
   UW.img = img;
+  // Fotos del catálogo (data/catalogo.js): vienen de laropa.cl, donde se cargan una sola vez.
+  UW.fotoCat = function (f, ancho) {
+    if (!f) return "";
+    var base = (window.CATALOGO && window.CATALOGO.fotos) || "https://www.laropa.cl/cdn/shop/files/";
+    return base + f + (f.indexOf("?") > -1 ? "&" : "?") + "width=" + (ancho || 600);
+  };
 
   function waLink(texto) {
     return "https://wa.me/" + UW.whatsapp + "?text=" + encodeURIComponent(texto || UW.mensajeWhatsapp);

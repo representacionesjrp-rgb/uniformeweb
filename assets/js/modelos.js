@@ -1,17 +1,19 @@
 /* =========================================================================
-   UNIFORMEWEB · Modelos de Texora en las páginas de categoría
-   Los datos vienen de data/texora.js, que se actualiza solo cada día
-   (scripts/sync-texora.mjs). Normalmente no necesita editar este archivo.
+   UNIFORMEWEB · Modelos del catálogo en las páginas de categoría
+   Los datos vienen de data/catalogo.js (listado) y data/detalle/ (fichas), que se
+   actualizan solos desde laropa.cl (scripts/sync-laropa.mjs). Normalmente no
+   necesita editar este archivo.
    ========================================================================= */
 (function () {
   "use strict";
-  var UW = window.UW, DATA = window.TEXORA;
-  var IMG = "https://texora.cl/";
+  var UW = window.UW, DATA = window.CATALOGO;
+  var POR_VEZ = 48; // modelos que se muestran antes de "Ver más modelos"
   var ESTADOS = {
     D: ["disp", "Disponible"],
     U: ["ultimas", "Últimas unidades"],
     A: ["agotado", "Agotado"],
-    P: ["proximo", "Próximamente"]
+    P: ["proximo", "Próximamente"],
+    C: ["consultar", "Consultar stock"]
   };
 
   function esc(s) {
@@ -19,15 +21,14 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
-  function foto(p, id, tam) { return IMG + id + "-" + (tam || "home_default") + "/" + p.slug + ".jpg"; }
+  function foto(p, f, ancho) { return UW.fotoCat(f, ancho); }
   // Fotos de las tarjetas: el navegador elige el tamaño según el ancho de la tarjeta y la
-  // densidad de la pantalla, para que no se vean borrosas (home_default mide solo 280 px).
+  // densidad de la pantalla, para que no se vean borrosas (son fotos grandes: no se bajan enteras).
   var TAM_TARJETA = "(max-width: 860px) 50vw, (max-width: 1200px) 33vw, 420px";
   function fotoSet(p, id) {
-    return foto(p, id, "medium_default") + " 370w, " + foto(p, id, "large_default") + " 700w";
+    return foto(p, id, 370) + " 370w, " + foto(p, id, 700) + " 700w";
   }
-  // Color de las bolitas. Texora no entrega código de color para los bicolores ni para
-  // algunos colores (usa una imagen de textura), así que se deduce del nombre:
+  // Color de las bolitas. El catálogo trae el código de color; si falta, se deduce del nombre:
   // "Naranjo/gris Oscuro" se pinta mitad naranjo y mitad gris oscuro.
   var PALETA = {
     "amarillo": "#fffa08", "naranjo": "#f39c11", "rojo": "#e12f31", "rojo minero": "#b30007",
@@ -46,6 +47,7 @@
     return PALETA[n] || PALETA[n.split(" ")[0]] || "";
   }
   function fondoColor(c) {
+    if (c[1]) return c[1];
     var partes = String(c[0] || "").split("/").map(tonoNombre);
     if (partes.length > 1 && partes.every(Boolean)) {
       var paso = 100 / partes.length;
@@ -71,7 +73,7 @@
   }
   // Disponibilidad general del producto (o de un color).
   function resumen(p, color) {
-    if (p.disp === "A") return estado("A");
+    if (p.disp === "A" || p.disp === "C") return estado(p.disp);
     var tallas = [];
     if (p.det) Object.keys(p.det).forEach(function (c) {
       if (!color || c === color) Object.keys(p.det[c]).forEach(function (t) { tallas.push(String(p.det[c][t]).charAt(0)); });
@@ -83,12 +85,14 @@
   }
 
   /* --- Tarjetas de la página ------------------------------------------- */
-  // Primera foto de un color (o la foto principal si el color no tiene fotos propias).
-  // Colores sin foto propia en Texora (su foto es la de otro color): se muestra la foto
+  // Fotos de un color. Colores sin foto propia en el catálogo: se muestra la foto
   // principal con el aviso "foto referencial" en vez de una foto de otro color.
-  function referencial(p, i) { return !!(p.cref && p.cref.indexOf(i) > -1); }
+  function referencial(p, i) { return p.f.length > 1 && !p.f[i]; }
   function fotosColor(p, i) {
-    return !referencial(p, i) && p.cimg && p.cimg[i] && p.cimg[i].length ? p.cimg[i] : p.img;
+    // Hasta que llega la ficha (data/detalle/) solo se conoce la primera foto de cada color.
+    if (p.cimg && p.cimg[i] && p.cimg[i].length) return p.cimg[i];
+    var f = p.f[i] || p.f.filter(Boolean)[0];
+    return f ? [f] : [];
   }
   function fotoColor(p, i) { return fotosColor(p, i)[0]; }
   // La tarjeta parte en el primer color que tiene foto propia.
@@ -96,15 +100,14 @@
     for (var i = 0; i < (p.colores || []).length; i++) if (!referencial(p, i)) return i;
     return 0;
   }
+  // Productos de un solo color sin nombre: no se muestra "Único".
+  function colores(p) { var c = p.colores || []; return c.length === 1 && /^[uú]nico$/i.test(c[0][0]) ? [] : c; }
   function nombreColor(p, i) { return p.colores[i][0] + (referencial(p, i) ? " · foto referencial" : ""); }
   function detalle(p) {
-    var d = [];
-    if (p.spec && p.spec.Gramaje) d.push(p.spec.Gramaje.replace(/\s*gramos?/i, " g"));
-    if (p.spec && p.spec["Composición"]) d.push(p.spec["Composición"].split(/[.;]/)[0].trim());
-    return d.join(" · ");
+    return p.marca || "";
   }
   function tarjeta(p) {
-    var r = resumen(p), cols = p.colores || [], max = 7, c0 = colorInicial(p), f0 = fotosColor(p, c0);
+    var r = resumen(p), cols = colores(p), max = 7, c0 = colorInicial(p), f0 = fotosColor(p, c0);
     var puntos = cols.slice(0, max).map(function (c, i) {
       return '<button type="button" class="tx-punto" data-c="' + i + '" aria-pressed="' + (i === c0) + '" aria-label="Ver en ' + esc(c[0]) + '" title="' + esc(c[0]) + '">' +
         '<i style="background:' + esc(fondoColor(c)) + '"></i></button>';
@@ -112,7 +115,7 @@
     var mas = cols.length > max ? '<span class="tx-mas-colores">+' + (cols.length - max) + "</span>" : "";
     return '<article class="tx-card" data-id="' + p.id + '" data-color="' + c0 + '">' +
       '<button type="button" class="tx-card-img tx-ver" aria-label="Ver ficha de ' + esc(p.nombre) + '">' +
-        '<img class="tx-img1" loading="lazy" src="' + foto(p, f0[0], "large_default") + '" srcset="' + fotoSet(p, f0[0]) + '" sizes="' + TAM_TARJETA + '" alt="' + esc(p.nombre) + '">' +
+        '<img class="tx-img1" loading="lazy" src="' + foto(p, f0[0], 700) + '" srcset="' + fotoSet(p, f0[0]) + '" sizes="' + TAM_TARJETA + '" alt="' + esc(p.nombre) + '">' +
         '<span class="tx-estado tx-' + r.clase + '">' + esc(r.texto) + "</span>" +
         (p.genero ? '<span class="tx-genero">' + esc(p.genero) + "</span>" : "") +
       "</button>" +
@@ -127,7 +130,7 @@
   function colorTarjeta(card, p, i) {
     card.setAttribute("data-color", i);
     card.querySelectorAll(".tx-punto").forEach(function (b) { b.setAttribute("aria-pressed", +b.getAttribute("data-c") === i); });
-    var id = fotoColor(p, i), im = card.querySelector(".tx-img1"), src = foto(p, id, "large_default"), set = fotoSet(p, id);
+    var id = fotoColor(p, i), im = card.querySelector(".tx-img1"), src = foto(p, id, 700), set = fotoSet(p, id);
     if (im.getAttribute("src") !== src) {
       im.classList.add("tx-cambiando");
       var pre = new Image();
@@ -140,19 +143,23 @@
     if (t) t.textContent = nombreColor(p, i);
   }
 
-  // Tipos de producto de cada página, en el orden de texora.cl. Se arman con las subcategorías
-  // que la sincronización lee de Texora (campo "sub"), así que se mantienen solos al actualizar el
-  // catálogo. Un tipo sin modelos no aparece. "Ropa técnica" junta ignífuga, antiestática y antiácida.
-  var TECNICA = ["Ignífuga", "Antiestática", "Antiácida"];
+  // Tipos de producto de cada página, en orden. Se arman con el campo "sub" que calcula la
+  // sincronización (scripts/sync-laropa.mjs, función clasifica), así que se mantienen solos al actualizar
+  // el catálogo. Un tipo sin modelos no aparece. "Ropa técnica" junta ignífuga, antiestática y antiácida.
   var TIPOS = {
-    pantalones: [["Cargo"], ["Jeans"], ["Ejecutivo"], ["Outwork"], ["Térmicos", "Térmico"], ["Softshell"], ["Alta visibilidad"], [TECNICA, "Ropa técnica"]],
-    parkas: [["Térmicas"], ["3 en 1"], ["Impermeable", "Impermeables"], ["Alta visibilidad"], [TECNICA, "Ropa técnica"]],
-    poleras: [["Poleras polo", "Polo"], ["Poleras", "Poleras"], ["Primeras capas"], ["Alta visibilidad"], [TECNICA, "Ropa técnica"]],
-    camisas: [["Camisas"], ["Blusas"], [TECNICA, "Ropa técnica"]],
-    softshell: [["Térmicas"], ["Impermeable"], ["Alta visibilidad"]],
-    micropolar: [["Alta visibilidad"]],
-    epp: [["Overoles"], ["Chalecos geólogo", "Chalecos geólogo"], ["Alta visibilidad"], [TECNICA, "Ropa técnica"]],
-    jockeys: [["Jockeys"], ["Gorros"], ["Bandanas"]]
+    pantalones: [["Cargo"], ["Jeans"], ["Ejecutivos"], ["Outdoor"], ["Primeras capas"], ["Alta visibilidad"], ["Ropa técnica"], ["Otros pantalones"]],
+    parkas: [["Térmicas"], ["3 en 1"], ["Impermeables"], ["Alta visibilidad"], ["Ropa técnica"]],
+    poleras: [["Cuello camisero"], ["Cuello redondo"], ["Primeras capas"], ["Alta visibilidad"], ["Ropa técnica"]],
+    camisas: [["Camisas"], ["Blusas"], ["Ropa técnica"]],
+    softshell: [["Térmicas"], ["Impermeables"], ["Alta visibilidad"]],
+    cortavientos: [["Alta visibilidad"]],
+    micropolar: [["Alta visibilidad"], ["Ropa técnica"]],
+    polerones: [["Ropa técnica"]],
+    zapatos: [["Zapatos y zapatillas"], ["Botines"], ["Botas"], ["Botas impermeables"]],
+    epp: [["Cascos"], ["Protección visual"], ["Protección auditiva"], ["Protección facial"], ["Protección respiratoria"], ["Guantes"], ["Protección contra caídas"], ["Bloqueo"], ["Emergencia y vialidad"], ["Otros EPP"]],
+    trabajo: [["Overoles"], ["Chalecos y geólogos"], ["Cotonas y delantales"], ["Trajes de agua"], ["Gastronomía"], ["Alta visibilidad"], ["Ropa técnica"], ["Otras prendas"]],
+    accesorios: [["Bolsos y mochilas"], ["Calcetines y plantillas"], ["Otros accesorios"]],
+    jockeys: [["Jockeys"], ["Gorros"], ["Bandanas y cuellos"]]
   };
   function tiposDe(id, lista) {
     return (TIPOS[id] || []).map(function (d) {
@@ -180,18 +187,19 @@
     cont.innerHTML =
       '<div class="tx-cabecera">' +
         '<h2 class="titular"><span class="t-azul">' + esc(nombre) + ' para tu equipo</span><span class="t-morado">Con tu logo bordado o estampado</span></h2>' +
-        '<p class="tx-intro">Elige un modelo y un color para ver sus fotos, tallas y ficha técnica. <b>' + lista.length + " modelos</b> con stock actualizado el " + fecha(DATA.actualizado) + ".</p>" +
+        '<p class="tx-intro">Elige un modelo y un color para ver sus fotos, tallas y ficha técnica. <b>' + lista.length + " modelos</b>, del más económico al más costoso, con stock actualizado el " + fecha(DATA.actualizado) + ".</p>" +
         (generos.length > 1 ? '<div class="tx-filtros" role="group" aria-label="Filtrar por género"><button type="button" aria-pressed="true" data-g="">Todos</button>' +
           generos.sort().map(function (g) { return '<button type="button" aria-pressed="false" data-g="' + esc(g) + '">' + esc(g) + "</button>"; }).join("") + "</div>" : "") +
         (tipos.length ? '<div class="tx-tipos" role="group" aria-label="Filtrar por tipo"><button type="button" aria-pressed="true" data-t="">Todos los tipos</button>' +
           tipos.map(function (t, i) { return '<button type="button" aria-pressed="false" data-t="' + (i + 1) + '">' + esc(t.nombre) + ' <span class="tx-tipo-n"></span></button>'; }).join("") + "</div>" : "") +
       "</div>" +
       '<p class="tx-vacio" hidden>No hay modelos de este tipo para la opción elegida. Prueba con «Todos».</p>' +
-      '<div class="tx-grid">' + lista.map(tarjeta).join("") + "</div>";
+      '<div class="tx-grid"></div><p class="tx-mas-modelos" hidden><button type="button" class="btn btn-acento">Ver más modelos</button></p>';
     gal.parentNode.insertBefore(cont, gal);
     // Las fotos antiguas de config.js ("Más modelos") ya no se muestran
-    // cuando la página tiene modelos de Texora.
-    gal.hidden = true;
+    // cuando la página tiene modelos del catálogo.
+    // Con pocos modelos (por ejemplo Sweaters) las fotos se mantienen debajo.
+    gal.hidden = lista.length >= 10;
     var porId = {};
     lista.forEach(function (p) { porId[p.id] = p; });
     cont.addEventListener("click", function (e) {
@@ -212,16 +220,15 @@
         filtrar();
       }
     });
-    // Filtros combinados: género (Todos/Hombre/Mujer) y tipo (Cargo, Jeans…, como en texora.cl).
+    cont.querySelector(".tx-mas-modelos button").addEventListener("click", function () { mostrar(POR_VEZ); });
+    // Filtros combinados: género (Todos/Hombre/Mujer) y tipo (Cargo, Jeans…).
     var filtro = { g: "", t: "" };
     function pasaGenero(q) { return !filtro.g || q.genero === filtro.g || q.genero === "Unisex"; }
     function filtrar() {
-      var tipo = filtro.t ? tipos[filtro.t - 1] : null, visibles = 0;
-      cont.querySelectorAll(".tx-card").forEach(function (c) {
-        var q = porId[c.getAttribute("data-id")];
-        c.hidden = !pasaGenero(q) || (tipo && !tipo.es(q));
-        if (!c.hidden) visibles++;
-      });
+      var tipo = filtro.t ? tipos[filtro.t - 1] : null;
+      elegidos = lista.filter(function (q) { return pasaGenero(q) && (!tipo || tipo.es(q)); });
+      grilla.innerHTML = "";
+      mostrar(POR_VEZ);
       // Cada tipo muestra cuántos modelos tiene con el género elegido; los que quedan en 0 se ocultan.
       cont.querySelectorAll("[data-t]").forEach(function (b) {
         var i = +b.getAttribute("data-t");
@@ -230,30 +237,43 @@
         b.querySelector(".tx-tipo-n").textContent = n;
         b.hidden = !n && filtro.t !== String(i);
       });
-      cont.querySelector(".tx-vacio").hidden = visibles > 0;
+      cont.querySelector(".tx-vacio").hidden = elegidos.length > 0;
     }
-    if (tipos.length) filtrar();
-    // Con el mouse, pasar sobre un color también cambia la foto (como en texora.cl).
+    // Las tarjetas se agregan de a poco: hay páginas con cientos de modelos.
+    var elegidos = [], grilla = cont.querySelector(".tx-grid");
+    function mostrar(n) {
+      var ya = grilla.children.length;
+      grilla.insertAdjacentHTML("beforeend", elegidos.slice(ya, ya + n).map(tarjeta).join(""));
+      var faltan = elegidos.length - grilla.children.length, mas = cont.querySelector(".tx-mas-modelos");
+      mas.hidden = faltan <= 0;
+      mas.querySelector("button").textContent = "Ver más modelos (quedan " + faltan + ")";
+    }
+    filtrar();
+    // Con el mouse, pasar sobre un color también cambia la foto .
     cont.addEventListener("mouseover", function (e) {
       var punto = e.target.closest(".tx-punto"), card = punto && punto.closest(".tx-card");
       if (card) colorTarjeta(card, porId[card.getAttribute("data-id")], +punto.getAttribute("data-c"));
     });
-    var m = location.hash.match(/^#p-(\d+)$/);
-    if (m && porId[m[1]]) abrir(porId[m[1]]);
+    function desdeEnlace() {
+      var m = location.hash.match(/^#p-(\d+)$/);
+      if (!m) return;
+      if (porId[m[1]]) return abrir(porId[m[1]]);
+      // Enlace antiguo de un producto que ahora está en otra página.
+      var q = DATA.productos.filter(function (x) { return String(x.id) === m[1]; })[0];
+      if (q) location.replace(q.pagina + ".html#p-" + q.id);
+    }
+    desdeEnlace();
     // El buscador de la cabecera cambia el #p-… para abrir una ficha de esta misma página.
-    window.addEventListener("hashchange", function () {
-      var h = location.hash.match(/^#p-(\d+)$/);
-      if (h && porId[h[1]]) abrir(porId[h[1]]);
-    });
+    window.addEventListener("hashchange", desdeEnlace);
   }
 
   /* --- Versión hombre / mujer ------------------------------------------ */
-  // Los modelos que Texora tiene en versión hombre y mujer (mismo nombre, salvo la
+  // Los modelos que existen en versión hombre y mujer (mismo nombre, salvo la
   // palabra "Hombre"/"Mujer") se enlazan para cambiar de versión dentro de la misma
   // ficha, como en laropa.cl. Se arma solo con los datos; no hay que editar nada.
   var parejas = null;
   function clavePareja(p) {
-    return String(p.nombre || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    return String((p.marca || "") + " " + (p.nombre || "")).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/\b(hombre|mujer)\b/g, " ").replace(/[^a-z0-9%]+/g, " ").trim();
   }
   function pareja(p) {
@@ -297,7 +317,7 @@
     caja.setAttribute("role", "dialog");
     caja.setAttribute("aria-modal", "true");
     caja.innerHTML = '<div class="tx-panel" tabindex="-1"><button type="button" class="tx-cerrar" aria-label="Cerrar">×</button><div class="tx-cuerpo"></div></div>' +
-      '<div class="tx-guia" hidden><button type="button" class="tx-cerrar" aria-label="Cerrar guía de tallas">×</button><img alt="Guía de tallas"></div>';
+      '<div class="tx-guia" hidden><button type="button" class="tx-cerrar" aria-label="Cerrar guía de tallas">×</button><img alt="Guía de tallas"><div class="tx-guia-tabla"></div></div>';
     caja.addEventListener("click", function (e) {
       var t = e.target;
       if (t.closest(".tx-guia")) { caja.querySelector(".tx-guia").hidden = true; return; }
@@ -314,7 +334,10 @@
       if (th) return verFoto(+th.getAttribute("data-foto"));
       if (t.closest(".tx-ver-guia")) {
         var g = caja.querySelector(".tx-guia");
-        g.querySelector("img").src = actual.guia;
+        var im = g.querySelector("img"), tb = g.querySelector(".tx-guia-tabla");
+        im.hidden = !actual.guia.img; tb.hidden = !actual.guia.tabla;
+        if (actual.guia.img) im.src = foto(actual, actual.guia.img, 1400);
+        tb.innerHTML = actual.guia.tabla ? "<h3>Guía de tallas</h3>" + actual.guia.tabla : "";
         g.hidden = false;
         return;
       }
@@ -327,32 +350,54 @@
     });
     document.body.appendChild(caja);
   }
+  // Las fichas (textos, tallas, todas las fotos) se piden al abrir, en grupos de 30.
+  var grupos = {};
+  function completar(p) {
+    if (p.det) return Promise.resolve(p);
+    var g = grupos[p.n] = grupos[p.n] || fetch("data/detalle/" + p.n + ".json").then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+    return g.then(function (d) {
+      var x = d[p.id] || { det: {} };
+      Object.keys(x).forEach(function (k) { p[k] = x[k]; });
+      if (!p.det) p.det = {};
+      return p;
+    }, function () { delete grupos[p.n]; });
+  }
   function abrir(p, color, mismaVista) {
     if (!p) return;
     if (!caja) crearCaja();
     actual = p;
-    var specs = [["Código", p.sku], ["Género", p.genero]];
+    if (!p.det) completar(p).then(function (ok) {
+      // Al llegar el detalle se redibuja la ficha, si sigue abierta en el mismo producto y color.
+      if (!ok || actual !== p || !caja.classList.contains("abierto")) return;
+      var i = (p.colores || []).map(function (c) { return c[0]; }).indexOf(colorSel), panel = caja.querySelector(".tx-panel"), y = panel.scrollTop;
+      abrir(p, i > -1 ? i : color, mismaVista);
+      panel.scrollTop = y;
+    });
+    var specs = [["Código", p.sku], ["Marca", p.marca], ["Género", p.genero]];
     Object.keys(p.spec || {}).forEach(function (k) { specs.push([k, p.spec[k]]); });
-    if (!p.det && p.tallas) specs.push(["Tallas", /^\d+$/.test(p.tallas) ? "Numeración hasta " + p.tallas : "Desde S hasta " + p.tallas]);
     caja.querySelector(".tx-cuerpo").innerHTML =
       '<div class="tx-fotos"><div class="tx-foto"><img alt=""></div><div class="tx-miniaturas"></div></div>' +
       '<div class="tx-info">' +
         "<h2>" + esc(p.nombre) + "</h2>" +
         selectorVersion(p) +
         (p.desc ? '<p class="tx-desc">' + esc(p.desc) + "</p>" : "") +
-        ((p.colores || []).length ? '<h3>Color: <span class="tx-color-nombre"></span></h3><div class="tx-colores">' +
+        (colores(p).length ? '<h3>Color: <span class="tx-color-nombre"></span></h3><div class="tx-colores">' +
           p.colores.map(function (c, i) { return '<button type="button" data-color="' + i + '" title="' + esc(c[0]) + '" aria-label="' + esc(c[0]) + '"><i style="background:' + esc(fondoColor(c)) + '"></i></button>'; }).join("") + "</div>" +
           '<p class="tx-nota-foto" hidden>Foto referencial: este color todavía no tiene foto propia, te mostramos el modelo en otro color.</p>' : "") +
         '<div class="tx-tallas"></div>' +
         '<div class="tx-enlaces">' +
           (p.guia ? '<button type="button" class="tx-link tx-ver-guia">Ver guía de tallas</button>' : "") +
-          (p.ficha ? '<a class="tx-link" href="' + esc(p.ficha) + '" target="_blank" rel="noopener">Ficha técnica (PDF)</a>' : "") +
         "</div>" +
         '<div class="tx-cta"><a class="btn btn-wa tx-wa" target="_blank" rel="noopener">' + (UW.iconWA || "") + " Cotizar por WhatsApp</a>" +
           '<button type="button" class="btn btn-acento tx-al-form">Agregar a mi cotización</button></div>' +
         '<table class="tx-specs">' + specs.filter(function (s) { return s[1]; }).map(function (s) { return "<tr><th>" + esc(s[0]) + "</th><td>" + esc(s[1]) + "</td></tr>"; }).join("") + "</table>" +
         ((p.atributos || []).length ? '<ul class="tx-atributos">' + p.atributos.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ul>" : "") +
         ((p.texto || []).length ? '<details class="tx-mas"><summary>Descripción completa</summary>' + p.texto.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") + "</details>" : "") +
+        // Texto con formato del catálogo central (la sincronización solo deja etiquetas de texto).
+        (p.html ? '<div class="tx-html">' + p.html + "</div>" : "") +
       "</div>";
     caja.querySelector(".tx-guia").hidden = true;
     elegirColor(color == null ? colorInicial(p) : color);
@@ -387,22 +432,22 @@
     if (nota) nota.hidden = !referencial(p, i);
     var lista = fotosDe(i);
     caja.querySelector(".tx-miniaturas").innerHTML = lista.length > 1 ? lista.map(function (id, k) {
-      return '<button type="button" data-foto="' + k + '" aria-label="Foto ' + (k + 1) + '"><img src="' + foto(p, id, "small_default") + '" alt=""></button>';
+      return '<button type="button" data-foto="' + k + '" aria-label="Foto ' + (k + 1) + '"><img src="' + foto(p, id, 140) + '" alt=""></button>';
     }).join("") : "";
     verFoto(0);
     // Tallas y disponibilidad del color elegido.
-    var t = caja.querySelector(".tx-tallas"), det = p.det && (p.det[colorSel] || p.det[Object.keys(p.det)[0]]);
+    var t = caja.querySelector(".tx-tallas"), det = p.det && p.det[colorSel];
     if (det && Object.keys(det).length) {
-      t.innerHTML = "<h3>Tallas" + (colorSel ? " en " + esc(colorSel.toLowerCase()) : "") + "</h3><ul>" + Object.keys(det).map(function (talla) {
-        var e = estado(p.disp === "A" ? "A" : det[talla]);
+      t.innerHTML = "<h3>Tallas" + (colorSel ? (colores(p).length ? " en " + esc(colorSel.toLowerCase()) : "") : "") + "</h3><ul>" + Object.keys(det).map(function (talla) {
+        var e = estado(/[AC]/.test(p.disp) ? p.disp : det[talla]);
         return '<li class="tx-' + e.clase + '" title="' + esc(e.texto) + '"><b>' + esc(talla) + "</b><span>" + esc(e.texto) + "</span></li>";
       }).join("") + "</ul>" +
-        (p.detFecha && p.detFecha < String(DATA.actualizado).slice(0, 10) ? '<p class="tx-nota-tallas">Disponibilidad por talla al ' + fecha(p.detFecha + "T12:00:00") + '. Te confirmamos el stock al cotizar.</p>' : "");
+        '<p class="tx-nota-tallas">Disponibilidad al ' + fecha(DATA.actualizado) + ". Te confirmamos el stock al cotizar.</p>";
     } else {
       var r = resumen(p);
       t.innerHTML = '<span class="tx-estado tx-' + r.clase + '">' + esc(r.texto) + "</span>";
     }
-    var msg = "Hola Uniformeweb, quiero cotizar " + p.nombre + " (cód. " + p.sku + ")" + (colorSel ? ", color " + colorSel.toLowerCase() : "") + ", con mi logo. " +
+    var msg = "Hola Uniformeweb, quiero cotizar " + p.nombre + " (cód. " + p.sku + ")" + (colores(p).length && colorSel ? ", color " + colorSel.toLowerCase() : "") + ", con mi logo. " +
       location.href.split("#")[0] + "#p-" + p.id;
     caja.querySelector(".tx-wa").href = waLink(msg);
     // Aviso para otros módulos (por ejemplo el modo cotizador).
@@ -414,7 +459,7 @@
     var p = actual, lista = fotosDe(Math.max(0, (p.colores || []).map(function (c) { return c[0]; }).indexOf(colorSel)));
     var im = caja.querySelector(".tx-foto img");
     if (!lista.length) { im.removeAttribute("src"); return; }
-    var src = foto(p, lista[k] || lista[0], "large_default");
+    var src = foto(p, lista[k] || lista[0], 1000);
     if (im.getAttribute("src") !== src) {
       im.classList.add("tx-cambiando");
       var pre = new Image();

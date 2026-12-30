@@ -1,0 +1,31 @@
+name: Sincronizar catálogo y stock desde laropa.cl
+on:
+  schedule:
+    - cron: '40 1,10,14,18,22 * * *'   # 5 veces al día; laropa.cl refresca el stock cada 3 horas
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: sync-laropa
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Si laropa.cl no responde o entrega un archivo incompleto, la ejecución queda en rojo y el sitio sigue con lo último publicado.
+      - run: node scripts/sync-laropa.mjs
+        env:
+          STOCK_URL: ${{ secrets.STOCK_URL }}
+          STOCK_KEY: ${{ secrets.STOCK_KEY }}
+      - name: Guardar cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Actualiza catálogo y stock desde laropa.cl"
+          git pull --rebase origin main
+          git push

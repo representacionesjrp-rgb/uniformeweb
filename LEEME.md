@@ -65,40 +65,26 @@ Si en NIC Chile los "servidores de nombre" apuntan a Wix (`ns*.wixdns.net`), los
 - Formulario: $0 (FormSubmit).
 - Solo se mantiene el pago anual del dominio en NIC Chile.
 
-## Productos de Texora (se actualizan solos)
+## Productos (se cargan una sola vez en laropa.cl)
 
-Las páginas de categoría muestran, antes de las fotos, los **modelos de Texora** con su ficha técnica, fotos por color,
-colores, tallas, guía de tallas, ficha en PDF y disponibilidad. Al tocar un modelo se abre su ficha con los botones
-"Cotizar por WhatsApp" y "Agregar a mi cotización" (lo suma al formulario del pie). Cada ficha tiene su propio enlace
-(por ejemplo `poleras.html#p-736`) para compartirla.
+Las páginas de categoría y el buscador muestran el **catálogo completo de laropa.cl**: productos, fotos por color, tallas,
+guías de tallas y disponibilidad. Lo que se agrega, cambia o retira en laropa.cl aparece aquí solo. Al tocar un modelo se abre
+su ficha, con enlace propio (por ejemplo `poleras.html#p-736`).
 
 | Archivo | Qué hace |
 |---|---|
-| `data/texora.js` | Productos y disponibilidad. **Se genera solo**, no lo edite a mano. |
-| `scripts/sync-texora.mjs` | Lee texora.cl y regenera `data/texora.js`. Al inicio están las reglas que deciden en qué página va cada producto (`pagina`) y cuáles se ocultan (`EXCLUDE_IDS`). |
-| `assets/js/texora.js` | Muestra los modelos y la ficha en el sitio. |
-| `.github/workflows/sync-texora.yml` | Ejecuta la sincronización todos los días a las 07:15. |
-| `cloudflare/` | Intermediario para que GitHub pueda leer Texora (ver `cloudflare/LEEME.md`). |
+| `data/catalogo.js`, `data/detalle/` | Listado y fichas. **Se generan solos**, no los edite a mano. |
+| `scripts/sync-laropa.mjs` | Lee el catálogo y el stock de laropa.cl. La función `clasifica` decide en qué página y tipo va cada producto. |
+| `scripts/fichas-propias.json` | Textos y ficha técnica propios de Uniformeweb, por código. Si un producto no está, se usa el texto de laropa.cl. |
+| `scripts/ids-anteriores.json` | Mantiene funcionando los enlaces antiguos a productos. |
+| `assets/js/modelos.js` | Muestra los modelos y la ficha en el sitio. |
+| `.github/workflows/sync-laropa.yml` | Ejecuta la sincronización 5 veces al día. |
 
-- La disponibilidad se muestra como **Disponible**, **Últimas unidades** (menos de 20 por talla), **Agotado** o **Llega el …**.
-  Las cantidades exactas de Texora no se publican, porque este repositorio es público.
-- Sin la cuenta de distribuidor de Texora configurada, la actualización diaria solo renueva la disponibilidad total de cada
-  producto y conserva la última disponibilidad por talla conocida.
-- Las fotos, guías de tallas y fichas PDF se cargan directamente desde texora.cl.
-- Para actualizar a mano (Node 18 o superior): `node scripts/sync-texora.mjs`
-
-### Orden: del más económico al más costoso
-
-En todas las páginas de categoría, en sus filtros (Hombre/Mujer y tipos) y en la página de resultados del buscador, los modelos
-van del más económico al más costoso. **No se publican precios**: la sincronización diaria pide al cotizador (`/api/orden-web`,
-con la clave `STOCK_KEY`) el precio de Uniformeweb de cada código (el mismo que ven los vendedores, tramo más chico), ordena
-`data/texora.js` y descarta los precios.
-
-- Mismo precio: las versiones Hombre y Mujer de un modelo quedan juntas (Hombre o Unisex primero).
-- Productos sin precio en la lista de Uniformeweb: al final, ordenados por el precio de Texora.
-- Si el cotizador no responde, se ordena por el precio de Texora y la ejecución muestra un aviso.
-- Tras cambiar precios en el cotizador, para reordenar al tiro sin esperar al día siguiente: `node scripts/sync-texora.mjs --solo-orden`
-  (con `STOCK_URL` y `STOCK_KEY`).
+- Disponibilidad: **Disponible**, **Últimas unidades** (menos de 50), **Agotado**, **Llega el …** o **Consultar stock**.
+  Las cantidades exactas no se publican. Con `STOCK_URL` y `STOCK_KEY` (secretos de GitHub) se envían al cotizador privado.
+- Orden: siempre del más económico al más costoso. **No se publican precios.** Los de Uniformeweb están en el cotizador
+  (`ventas.uniformeweb.cl`): son las listas de La Ropa + 1%, por eso el orden es el mismo. Los productos sin precio van al final.
+- Para actualizar a mano (Node 18 o superior): `node scripts/sync-laropa.mjs`
 
 ## Modo cotizador ("Mi cotización")
 
@@ -134,15 +120,15 @@ Archivos: `assets/js/cotizador.js` y el bloque "Modo cotizador" al final de `ass
 
 ### Filtro por tipo (Cargo, Jeans, Térmico…)
 
-Debajo del filtro Todos/Hombre/Mujer, cada página muestra los tipos de producto como en texora.cl (por ejemplo
-Pantalones: Cargo, Jeans, Ejecutivo, Outwork, Térmico…). Salen de las subcategorías que la sincronización lee de
-Texora, así que se mantienen solas. Qué tipos aparecen en cada página y en qué orden se define en la lista `TIPOS`
-al inicio de `pagina()` en `assets/js/texora.js`; un tipo sin modelos no se muestra.
+Debajo del filtro Todos/Hombre/Mujer, cada página muestra los tipos de producto (por ejemplo
+Pantalones: Cargo, Jeans, Ejecutivos, Outdoor…). Los calcula la sincronización (función `clasifica`), así que se
+mantienen solos. Qué tipos aparecen en cada página y en qué orden se define en la lista `TIPOS`
+al inicio de `pagina()` en `assets/js/modelos.js`; un tipo sin modelos no se muestra.
 
 ## Buscador de productos
 
 En la cabecera de todas las páginas hay un buscador (escritorio y celular) con las **mismas reglas que el buscador de laropa.cl**.
-Busca en los modelos publicados (`data/texora.js`) y en los nombres de las categorías; no muestra precios.
+Busca en los modelos publicados (`data/catalogo.js`) y en los nombres de las categorías; no muestra precios.
 
 - Sin mayúsculas ni tildes, ignora palabras como "de", "la", "para", "con", y pasa los plurales al singular ("pantalones" = "pantalón").
 - Todas las palabras deben calzar con el inicio de una palabra del nombre, de la categoría o del código ("pant carg" encuentra "Pantalón Cargo").
