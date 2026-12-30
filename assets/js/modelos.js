@@ -198,7 +198,8 @@
     gal.parentNode.insertBefore(cont, gal);
     // Las fotos antiguas de config.js ("Más modelos") ya no se muestran
     // cuando la página tiene modelos del catálogo.
-    gal.hidden = true;
+    // Con pocos modelos (por ejemplo Sweaters) las fotos se mantienen debajo.
+    gal.hidden = lista.length >= 10;
     var porId = {};
     lista.forEach(function (p) { porId[p.id] = p; });
     cont.addEventListener("click", function (e) {
