@@ -21,7 +21,6 @@
   "use strict";
   var UW = window.UW || {};
   var CLAVE = "uw-cotizacion", CLAVE_V = "uw-vendedor";
-  var IMG = "https://texora.cl/";
   var memoria = {};
 
   function leer(k) { try { return localStorage.getItem(k); } catch (e) { return memoria[k] == null ? null : memoria[k]; } }
@@ -257,46 +256,24 @@
     lista = []; persistir(); guardar(CLAVE + "-obs", "");
   }
 
-  function productos() { return (window.TEXORA && window.TEXORA.productos) || []; }
+  function productos() { return (window.CATALOGO && window.CATALOGO.productos) || []; }
   function producto(id) {
     var ps = productos();
     for (var i = 0; i < ps.length; i++) if (String(ps[i].id) === String(id)) return ps[i];
     return null;
   }
-  var ESCALA = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "4XL", "5XL", "6XL"];
-  function tallasDe(p, color) {
-    if (!p) return [];
-    if (p.det) {
-      var d = p.det[color] || p.det[Object.keys(p.det)[0]];
-      if (d) return Object.keys(d);
-    }
-    var t = String(p.tallas || "");
-    if (/^\d+$/.test(t)) {
-      var out = [];
-      for (var n = 38; n <= +t; n += 2) out.push(String(n));
-      return out;
-    }
-    var fin = ESCALA.indexOf(t);
-    return fin > 0 ? ESCALA.slice(1, fin + 1) : [];
-  }
-  function estadoTalla(p, color, talla) {
-    if (!p || !p.det) return "";
-    if (p.disp === "A") return "A";
-    var d = p.det[color] || {};
-    return String(d[talla] || "").charAt(0);
-  }
   function fotoDe(p, color) {
     if (!p) return "";
     var i = (p.colores || []).map(function (c) { return c[0]; }).indexOf(color);
-    var ids = i > -1 && p.cimg && p.cimg[i] && p.cimg[i].length ? p.cimg[i] : p.img;
-    return ids && ids.length ? IMG + ids[0] + "-home_default/" + p.slug + ".jpg" : "";
+    var fs = p.f || [];
+    return UW.fotoCat ? UW.fotoCat(fs[i] || fs.filter(Boolean)[0], 280) : "";
   }
   function pagina(p) { return p && p.pagina ? p.pagina + ".html#p-" + p.id : ""; }
 
   function total(it) { return entero(it.cantidad); }
   var NOMBRE_ESTADO = { D: "Disponible", U: "Últimas unidades", A: "Agotado", P: "Próximamente" };
 
-  /* --- API pública (la usa texora.js si existe) ---------------------------- */
+  /* --- API pública (la usa modelos.js si existe) ---------------------------- */
   // Pregunta cuántas unidades y agrega el producto (sin color ni talla).
   function agregar(p, color, abrirPanel) {
     if (!p) return;
@@ -525,7 +502,7 @@
     n = document.createElement("small");
     n.className = "uwc-stock-nota";
     if (con) n.textContent = "Unidades exactas" + (stockFecha ? " al " + new Date(stockFecha).toLocaleDateString("es-CL") : "") + " (solo vendedores).";
-    else if (stock === false && precios) n.textContent = "Las unidades exactas aparecerán cuando se active la sincronización diaria con Texora.";
+    else if (stock === false && precios) n.textContent = "Las unidades exactas aparecerán con la próxima actualización del stock.";
     else if (stock === false && precios === false && UW.cotizadorUrl) n.innerHTML = enlaceSesion("para ver precios y unidades exactas.");
     else return;
     t.appendChild(n);
@@ -689,7 +666,7 @@
   /* --- Abrir / cerrar -------------------------------------------------------- */
   var antes = null, HASH = "#mi-cotizacion", empujado = false;
   function abrir(foco) {
-    // Si la ficha de Texora está abierta, se cierra para no tener dos ventanas encima.
+    // Si la ficha de un producto está abierta, se cierra para no tener dos ventanas encima.
     var ficha = document.querySelector(".tx-ficha.abierto .tx-cerrar");
     if (ficha) ficha.click();
     var yaAbierto = panel.classList.contains("abierto");
@@ -737,7 +714,7 @@
     boton.classList.add("pulso");
   }
 
-  /* --- Enganches con las tarjetas y la ficha de Texora ---------------------- */
+  /* --- Enganches con las tarjetas y la ficha de un producto ---------------------- */
   function chips(raiz) {
     (raiz || document).querySelectorAll(".tx-card[data-id]").forEach(function (c) {
       if (c.querySelector(".uwc-chip")) return;
@@ -764,7 +741,7 @@
     var ic = c && c.getAttribute("data-color"), col = p && ic != null && p.colores && p.colores[+ic];
     agregar(p, col ? col[0] : null, false);
   }
-  // Botón "Agregar a mi cotización" de la ficha: si texora.js no llama a
+  // Botón "Agregar a mi cotización" de la ficha: si modelos.js no llama a
   // UWCotizador.agregar, se intercepta aquí con el producto y color abiertos.
   function botonFicha(e) {
     var b = e.target.closest && e.target.closest(".tx-al-form");

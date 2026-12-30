@@ -32,7 +32,7 @@ window.UW = {
   imagenesLocales: false,
 
   /* ---------- MENÚ SUPERIOR (en este orden) ---------- */
-  menu: ["contacto", "epp", "micropolar", "chaquetas", "poleras", "camisas", "pantalones", "sweaters", "zapatos", "jockeys", "polerones"],
+  menu: ["contacto", "epp", "micropolar", "chaquetas", "poleras", "camisas", "pantalones", "sweaters", "zapatos", "jockeys", "polerones", "trabajo", "accesorios"],
 
   /* ---------- CATEGORÍAS ----------
      id      : nombre del archivo .html de la categoría
@@ -284,7 +284,7 @@ window.UW = {
     },
     {
       id: "zapatos", nombre: "Zapatos", menu: true,
-      descripcion: "Calzado de trabajo y seguridad. Consulte modelos y tallas disponibles.",
+      descripcion: "Calzado de trabajo y seguridad. Zapatos, zapatillas, botines y botas.",
       portada: "b7569128e76a405e9b04cc240497d066.jpg",
       secciones: [
         { titulo: "Zapatos y zapatillas", fotos: ["5160f4a529f34be5b616f2a76198640c.jpg"] },
@@ -297,9 +297,21 @@ window.UW = {
     },
     {
       id: "epp", nombre: "EPP", menu: true,
-      descripcion: "Elementos de protección personal para cumplir la normativa y cuidar a tu equipo. Consulte por cascos, guantes, lentes, chalecos reflectantes y más.",
+      descripcion: "Elementos de protección personal para cumplir la normativa y cuidar a tu equipo. Cascos, guantes, lentes, protección auditiva, respiratoria y más.",
       portada: "c6eba2_6c6da0563f6a47839bfb905d1910473c~mv2.jpg",
       secciones: [{ titulo: "", fotos: ["c6eba2_6c6da0563f6a47839bfb905d1910473c~mv2.jpg"] }]
+    },
+    {
+      id: "trabajo", nombre: "Ropa de trabajo", menu: true,
+      descripcion: "Overoles, chalecos geólogo, cotonas, delantales y trajes de agua con tu logo.",
+      portada: "https://www.laropa.cl/cdn/shop/files/tw-11131-gris-frente.jpg?v=1790818421&width=600",
+      secciones: []
+    },
+    {
+      id: "accesorios", nombre: "Accesorios", menu: true,
+      descripcion: "Bolsos, mochilas, calcetines, plantillas y complementos para tu equipo.",
+      portada: "https://www.laropa.cl/cdn/shop/files/dronte_mochila_negro_frontal.jpg?v=1791944617&width=600",
+      secciones: []
     }
   ]
 };
