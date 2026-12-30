@@ -45,6 +45,7 @@
     if (!el) return;
     var actual = document.body.getAttribute("data-categoria") || "";
     var links = (UW.menu || []).map(function (id) {
+      if (id === "simulador") return '<a href="bordar-mi-logo.html"' + (actual === id ? ' aria-current="page"' : "") + ">Prueba tu logo</a>";
       if (id === "contacto") return '<a href="index.html#cotizar">Contacto</a>';
       var c = cat(id);
       if (!c) return "";

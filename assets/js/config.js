@@ -32,7 +32,7 @@ window.UW = {
   imagenesLocales: false,
 
   /* ---------- MENÚ SUPERIOR (en este orden) ---------- */
-  menu: ["contacto", "epp", "micropolar", "chaquetas", "poleras", "camisas", "pantalones", "sweaters", "zapatos", "jockeys", "polerones", "trabajo", "accesorios"],
+  menu: ["contacto", "epp", "micropolar", "chaquetas", "poleras", "camisas", "pantalones", "sweaters", "zapatos", "jockeys", "polerones", "trabajo", "accesorios", "simulador"],
 
   /* ---------- CATEGORÍAS ----------
      id      : nombre del archivo .html de la categoría

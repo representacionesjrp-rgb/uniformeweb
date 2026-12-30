@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prueba tu logo en la prenda | Uniformeweb</title>
+  <meta name="description" content="Sube el logo de tu empresa y míralo bordado o estampado en poleras, camisas, polerones y chaquetas antes de cotizar en Uniformeweb.cl">
+  <link rel="canonical" href="https://www.uniformeweb.cl/bordar-mi-logo.html">
+  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png?v=2" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@300;400;500;600;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/estilos.css">
+  <script src="assets/js/config.js"></script>
+  <script>
+  window.SIM = { marca: "UNIFORMEWEB.CL", saludo: "Uniformeweb", archivo: "uniformeweb", color: "#0b0b78", letra: 'Poppins, Arial, sans-serif', inicial: "02136",
+    asunto: "Simulador de logo Uniformeweb", formulario: "https://formsubmit.co/ajax/" + UW.correoFormularios, whatsapp: UW.whatsapp };
+  </script>
+  <script src="data/simulador.js" defer></script>
+  <script src="assets/js/sitio.js" defer></script>
+  <script src="assets/js/cotizador.js" defer></script>
+  <script src="assets/js/buscador.js" defer></script>
+  <script src="assets/js/simulador.js" defer></script>
+</head>
+<body data-categoria="simulador">
+  <header id="cabecera"></header>
+  <main id="simulador"><noscript>Activa JavaScript para usar el simulador de logo.</noscript></main>
+  <template id="simulador-html">
+<link rel="stylesheet" href="assets/css/simulador.css">
+<div id="simulador">
+  <section class="wrap intro">
+    <div>
+      <span class="kicker"><i></i>Personaliza tu ropa corporativa</span>
+      <h1>Prueba <span class="mk">tu logo</span> en la prenda</h1>
+      <p>Elige una prenda, sube tu logo y te quitamos el fondo al instante. Luego muévelo, agrándalo o gíralo hasta dejarlo donde lo quieres bordar o estampar. Puedes sumar hasta 3 logos distintos, por ejemplo uno en el pecho izquierdo, otro en el pecho derecho y otro en la manga.</p>
+    </div>
+    <ol class="steps" aria-label="Pasos">
+      <li id="st1" class="done"><b>1</b>Elige la prenda</li>
+      <li id="st2"><b>2</b>Sube tus logos</li>
+      <li id="st3"><b>3</b>Ubícalos</li>
+    </ol>
+  </section>
+
+  <section class="wrap work">
+    <div class="stagecol">
+      <div class="viewbar">
+        <div class="seg" role="group" aria-label="Vista de la prenda">
+          <button type="button" id="vFront" aria-pressed="true">Frente</button>
+          <button type="button" id="vBack" aria-pressed="false">Espalda</button>
+        </div>
+        <span class="hint" id="hint">Arrastra el logo · esquinas para tamaño · punto blanco para girar · toca otro logo para editarlo</span>
+      </div>
+      <div class="stagebox">
+        <div class="stage" id="stage">
+          <canvas id="cv" aria-label="Vista previa de la prenda con tu logo" role="img"></canvas>
+          <div class="guide" id="guide"></div>
+          <div class="box" id="box" tabindex="0" role="application" aria-label="Logo. Usa las flechas para mover, más y menos para el tamaño, corchetes para girar." hidden>
+            <span class="h s tl" data-h="s"></span><span class="h s tr" data-h="s"></span><span class="h s bl" data-h="s"></span><span class="h s br" data-h="s"></span>
+            <span class="num" id="boxNum" hidden>1</span>
+            <span class="h rot" data-h="r"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M8 5a3 3 0 1 1-1-2.2M8 1v2H6" fill="none" stroke="#111" stroke-width="1.4"/></svg></span>
+          </div>
+          <button type="button" class="pillbtn accent addlogo" id="btnAddHere" hidden>+ Poner logo aquí</button>
+          <span class="stagechip" id="chipBack" hidden>Espalda: vista referencial</span>
+          <span class="stagechip r" id="chipBrand">T-WORLD</span>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="pname" id="pname"><small>T-WORLD</small>—</div>
+        <div class="size" id="sizeOut">Logo: <b>—</b></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <section class="card" aria-labelledby="h1p">
+        <h2 id="h1p"><b>1</b>Prenda <button type="button" class="lnk" id="btnChange">Cambiar prenda</button></h2>
+        <div class="sel"><img id="selImg" alt=""><div><b id="selName">—</b><small id="selBrand">—</small></div></div>
+        <div class="row">
+          <div class="colname">Color: <b id="colName">—</b></div>
+          <div class="swatches" id="swatches" role="group" aria-label="Color de la prenda"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h2p">
+        <h2 id="h2p"><b>2</b>Tus logos</h2>
+        <p class="fine">Sube hasta 3 logos distintos y ubica cada uno donde lo quieres: pecho izquierdo, pecho derecho, manga o espalda. Toca un logo para editarlo.</p>
+        <div class="ltabs" id="ltabs" role="tablist" aria-label="Logos"></div>
+        <label class="drop" id="drop" for="file">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          <span><b id="dropTitle">Subir mi logo</b><small id="dropSub">PNG, JPG, WEBP o SVG. También puedes arrastrarlo o pegarlo.</small></span>
+          <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif">
+        </label>
+        <input type="file" id="fileNew" hidden accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif">
+        <p class="note warn" id="sampleNote">Estás viendo un logo de ejemplo. Sube el tuyo para probarlo.</p>
+        <div class="compare">
+          <figure><div class="checker" id="origWrap"><canvas id="cvOrig" title="Toca el color de fondo para elegirlo"></canvas></div><figcaption><span>Original</span><span class="bgpick"><i id="bgSw"></i><span id="bgTxt">Fondo</span></span></figcaption></figure>
+          <figure><div class="checker" id="cutWrap"><canvas id="cvCut"></canvas></div><figcaption><span>Sin fondo</span><button type="button" class="lnk" id="btnDarkChk" style="background:none;border:0;color:var(--muted);cursor:pointer;font-size:12px;text-decoration:underline">Ver en oscuro</button></figcaption></figure>
+        </div>
+        <div class="row">
+          <span class="lbl">Quitar fondo</span>
+          <div class="seg" role="group" aria-label="Modo para quitar el fondo">
+            <button type="button" data-mode="todo" aria-pressed="true">Todo el color de fondo</button>
+            <button type="button" data-mode="borde" aria-pressed="false">Solo el borde</button>
+            <button type="button" data-mode="no" aria-pressed="false">No quitar</button>
+          </div>
+          <p class="fine" id="modeHelp">Borra el color de fondo en todo el logo, también dentro de letras como la O o la A. Toca la imagen original para elegir otro color.</p>
+        </div>
+        <div class="row">
+          <label class="lbl" for="tol">Tolerancia <output id="tolOut">30</output></label>
+          <input type="range" id="tol" min="0" max="100" value="30">
+        </div>
+        <div class="row">
+          <span class="lbl">Color del logo</span>
+          <div class="seg" role="group" aria-label="Color del logo">
+            <button type="button" data-tint="orig" aria-pressed="true">Originales</button>
+            <button type="button" data-tint="white" aria-pressed="false">Blanco</button>
+            <button type="button" data-tint="black" aria-pressed="false">Negro</button>
+            <button type="button" data-tint="gold" aria-pressed="false">Amarillo</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h3p">
+        <h2 id="h3p"><b>3</b><span>Ubicación del logo<span id="locN"></span></span></h2>
+        <div class="row">
+          <span class="lbl">Posiciones típicas</span>
+          <div class="presets" id="presets"></div>
+        </div>
+        <div class="two">
+          <div class="row"><label class="lbl" for="size">Tamaño <output id="sizeLbl">—</output></label><input type="range" id="size" min="20" max="600" value="140"></div>
+          <div class="row"><label class="lbl" for="rot">Giro <output id="rotLbl">0°</output></label><input type="range" id="rot" min="-180" max="180" value="0"></div>
+        </div>
+        <div class="row">
+          <span class="lbl">Técnica</span>
+          <div class="seg" role="group" aria-label="Técnica">
+            <button type="button" data-fin="bordado" aria-pressed="true">Bordado</button>
+            <button type="button" data-fin="estampado" aria-pressed="false">Estampado</button>
+          </div>
+        </div>
+        <div class="presets">
+          <button type="button" class="chip" id="btnCenter">Centrar</button>
+          <button type="button" class="chip" id="btnDup" hidden>Repetir este logo en otro lugar</button>
+          <button type="button" class="chip" id="btnRemove" hidden>Quitar logo</button>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button type="button" class="pillbtn accent big" id="btnQuote">Cotizar este diseño</button>
+        <button type="button" class="pillbtn outline big" id="btnDl">Descargar imagen</button>
+      </div>
+      <p class="fine">Las medidas son aproximadas para talla M. Antes de producir te enviamos el diseño final para aprobar.</p>
+    </div>
+  </section>
+
+  <section class="catalog" id="productos">
+    <div class="wrap">
+      <div class="cathead">
+        <h2>Elige la <span class="mk">prenda</span></h2>
+        <label class="search" for="q"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar prenda" autocomplete="off" aria-label="Buscar prenda"></label>
+      </div>
+      <div class="filters" id="filters" role="group" aria-label="Filtrar"></div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+</div>
+<div class="overlay" id="ov" hidden>
+  <div class="modalwrap">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mT">
+      <div class="pv" id="mPv"></div>
+      <div class="fm" id="mFm"></div>
+    </div>
+    <button class="x" type="button" id="mX" aria-label="Cerrar">×</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</template>
+  <footer id="pie"></footer>
+</body>
+</html>
