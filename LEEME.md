@@ -121,8 +121,8 @@ Archivos: `assets/js/cotizador.js` y el bloque "Modo cotizador" al final de `ass
 ### Filtro por tipo (Cargo, Jeans, Térmico…)
 
 Debajo del filtro Todos/Hombre/Mujer, cada página muestra los tipos de producto (por ejemplo
-Pantalones: Cargo, Jeans, Ejecutivo, Outwork, Térmico…). Salen de las subcategorías que la sincronización lee de
-la sincronización, así que se mantienen solas. Qué tipos aparecen en cada página y en qué orden se define en la lista `TIPOS`
+Pantalones: Cargo, Jeans, Ejecutivos, Outdoor…). Los calcula la sincronización (función `clasifica`), así que se
+mantienen solos. Qué tipos aparecen en cada página y en qué orden se define en la lista `TIPOS`
 al inicio de `pagina()` en `assets/js/modelos.js`; un tipo sin modelos no se muestra.
 
 ## Buscador de productos
