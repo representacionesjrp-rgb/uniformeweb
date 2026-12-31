@@ -100,10 +100,6 @@ const SUCIO = /<(?!\/?(p|ul|ol|li|strong|b|em|h3|br|table|thead|tbody|tr|th|td)>
 
 // Vista 360 (vistas-laropa.json de laropa.cl): {color: {u: imagen, n: cuadros, cols, w, h, ref}}.
 const giros = (v, cols) => { const o = {}; for (const [c, x] of cols) for (const de of x.colores) if (v && v[de] && !o[c]) o[c] = { ...v[de], u: v[de].u.replace(/^.*\/files\//, '') }; return Object.keys(o).length ? { giro: o } : {}; };
-// Prendas del simulador de logo: las que en laropa.cl tienen la etiqueta "simulador" (sim-cat-… = filtro, sim-forma-… = silueta).
-const etiqueta = (p, x) => (p.tg.find((t) => t.startsWith(x)) || '').slice(x.length);
-export const simulador = (lista, feed, fotos) => { const por = new Map(feed.productos.map((p) => [p.h, p])); return lista.filter((x) => x.sim).map((x) => { const p = por.get(x.sim), f = fotos.get(x.id);
-  return { id: x.id, k: x.sku, m: x.marca, n: x.nombre, c: etiqueta(p, 'sim-cat-'), s: etiqueta(p, 'sim-forma-') || 'polo', col: x.colores.map(([c, h], i) => [c, f[i][0], h]).filter((c) => c[1]) }; }).filter((x) => x.col.length); };
 
 export function arma(feed, stock, ids, propias = {}, vistas = {}) {
   const lista = [], fichas = [], unidades = {};
@@ -123,7 +119,7 @@ export function arma(feed, stock, ids, propias = {}, vistas = {}) {
     const vals = st ? Object.values(st).flatMap((c) => Object.values(c)) : [], total = vals.reduce((a, v) => a + num(v), 0);
     const f = propias[p.c] || {}, cimg = [...cols.values()].map((x) => x.fotos), img = [...new Set(cimg.flat())];
     lista.push({
-      id, r: p.r || Infinity, nombre: p.t, sku: p.c, marca: p.v, genero: p.g, pagina, sub, ...(p.tg.includes('simulador') ? { sim: p.h } : {}),
+      id, r: p.r || Infinity, nombre: p.t, sku: p.c, marca: p.v, genero: p.g, pagina, sub,
       disp: !st ? 'C' : total >= 50 ? 'D' : total > 0 ? 'U' : vals.some((v) => /^P:/.test(v)) ? 'P' : 'A',
       colores: [...cols.keys()].map((c) => [c, hexColor(c, feed.colores)]),
       f: cimg.some((x) => x.length) ? cimg.map((x) => x[0] || '') : [img[0] || ''],   // foto de cada color; '' = sin foto propia
@@ -166,8 +162,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).p
   await rm(new URL('data/detalle/', root), { recursive: true, force: true });
   await mkdir(new URL('data/detalle/', root), { recursive: true });
   for (let i = 0; i * POR_ARCHIVO < fichas.length; i++) await writeFile(new URL(`data/detalle/${i}.json`, root), JSON.stringify(Object.fromEntries(fichas.slice(i * POR_ARCHIVO, (i + 1) * POR_ARCHIVO))));
-  await writeFile(new URL('data/catalogo.js', root), 'window.CATALOGO=' + JSON.stringify({ actualizado: stock.actualizado, total: lista.length, fotos: feed.fotos, productos: lista.map((p) => (p.sim ? { ...p, sim: 1 } : p)) }) + ';\n');
-  await writeFile(new URL('data/simulador.js', root), 'window.CATALOGO_FOTOS=' + JSON.stringify(feed.fotos) + ';\nwindow.SIMULADOR=' + JSON.stringify(simulador(lista, feed, new Map(fichas.map(([id, x]) => [id, x.cimg])))) + ';\n');
+  await writeFile(new URL('data/catalogo.js', root), 'window.CATALOGO=' + JSON.stringify({ actualizado: stock.actualizado, total: lista.length, fotos: feed.fotos, productos: lista }) + ';\n');
   const porPagina = {}; for (const p of lista) porPagina[p.pagina] = (porPagina[p.pagina] || 0) + 1;
   console.log(lista.length + ' productos, stock del ' + stock.actualizado, porPagina);
   await enviarStock(stock.actualizado, unidades);

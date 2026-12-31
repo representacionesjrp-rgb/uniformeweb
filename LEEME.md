@@ -142,7 +142,5 @@ Busca en los modelos publicados (`data/catalogo.js`) y en los nombres de las cat
 
 Archivos: `assets/js/buscador.js`, `buscar.html` y el bloque "Buscador de productos" al final de `assets/css/estilos.css`.
 
-## Vista 360 y simulador de logo
+## Vista 360
 - La ficha muestra **Ver en 360°** (o **Ver todas las vistas**) en los colores que la tienen en laropa.cl (`assets/js/giro.js`). Los datos llegan con la sincronización y las imágenes se sirven desde laropa.cl; `data/vistas.json` es la copia de respaldo.
-- `bordar-mi-logo.html` es el simulador: el cliente sube su logo, lo ubica y pide la cotización por correo o WhatsApp. El logo no se sube a ningún servidor. Con `?p=<id>&c=<color>` abre directo una prenda.
-- Las prendas del simulador son las que en laropa.cl tienen la etiqueta `simulador`; la lista (`data/simulador.js`) se genera sola.

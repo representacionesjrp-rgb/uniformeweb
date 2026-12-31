@@ -379,8 +379,7 @@
     var specs = [["Código", p.sku], ["Marca", p.marca], ["Género", p.genero]];
     Object.keys(p.spec || {}).forEach(function (k) { specs.push([k, p.spec[k]]); });
     caja.querySelector(".tx-cuerpo").innerHTML =
-      '<div class="tx-fotos"><div class="tx-foto"><img alt=""></div><div class="tx-miniaturas"></div>' +
-        (p.sim ? '<a class="tx-link tx-sim">Prueba tu logo en esta prenda</a>' : "") + "</div>" +
+      '<div class="tx-fotos"><div class="tx-foto"><img alt=""></div><div class="tx-miniaturas"></div></div>' +
       '<div class="tx-info">' +
         "<h2>" + esc(p.nombre) + "</h2>" +
         selectorVersion(p) +
@@ -436,10 +435,8 @@
       return '<button type="button" data-foto="' + k + '" aria-label="Foto ' + (k + 1) + '"><img src="' + foto(p, id, 140) + '" alt=""></button>';
     }).join("") : "";
     verFoto(0);
-    // Vista 360 y simulador de logo del color elegido.
+    // Vista 360 del color elegido.
     if (window.Giro) window.Giro.poner(caja.querySelector(".tx-foto"), p.giro && p.giro[colorSel]);
-    var sim = caja.querySelector(".tx-sim");
-    if (sim) sim.href = "bordar-mi-logo.html?p=" + p.id + "&c=" + encodeURIComponent(colorSel);
     // Tallas y disponibilidad del color elegido.
     var t = caja.querySelector(".tx-tallas"), det = p.det && p.det[colorSel];
     if (det && Object.keys(det).length) {

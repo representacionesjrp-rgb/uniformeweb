@@ -912,6 +912,5 @@ a.tx-ver-mas { text-decoration: none; }
 body[data-categoria="buscar"] .cta-cat { display: block; }
 .bq-cats:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 4px; }
 
-/* ---------- Vista 360 y simulador de logo ---------- */
+/* ---------- Vista 360 ---------- */
 .tx-foto { --giro: var(--degradado); }
-.tx-sim { grid-column: 1 / -1; margin-top: 12px; justify-content: center; text-align: center; }
