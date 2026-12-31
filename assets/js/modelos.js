@@ -435,6 +435,8 @@
       return '<button type="button" data-foto="' + k + '" aria-label="Foto ' + (k + 1) + '"><img src="' + foto(p, id, 140) + '" alt=""></button>';
     }).join("") : "";
     verFoto(0);
+    // Vista 360 del color elegido.
+    if (window.Giro) window.Giro.poner(caja.querySelector(".tx-foto"), p.giro && p.giro[colorSel]);
     // Tallas y disponibilidad del color elegido.
     var t = caja.querySelector(".tx-tallas"), det = p.det && p.det[colorSel];
     if (det && Object.keys(det).length) {
@@ -456,6 +458,7 @@
     } catch (e) { /* navegadores muy antiguos */ }
   }
   function verFoto(k) {
+    if (window.Giro) window.Giro.cerrar(caja.querySelector(".tx-foto"));
     var p = actual, lista = fotosDe(Math.max(0, (p.colores || []).map(function (c) { return c[0]; }).indexOf(colorSel)));
     var im = caja.querySelector(".tx-foto img");
     if (!lista.length) { im.removeAttribute("src"); return; }

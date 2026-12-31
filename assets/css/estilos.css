@@ -911,3 +911,6 @@ a.tx-ver-mas { text-decoration: none; }
 .bq-vacio { text-align: center; color: var(--gris-texto); max-width: 620px; margin: 0 auto 30px; }
 body[data-categoria="buscar"] .cta-cat { display: block; }
 .bq-cats:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 4px; }
+
+/* ---------- Vista 360 ---------- */
+.tx-foto { --giro: var(--degradado); }
